@@ -1,119 +1,102 @@
-# DS 340W Team 3 - Data cleaning and result checking
+# Data Cleaning and Result Verification for Tabular Analysis
 
-**Team:** Miftaj Chowdhury, Jackson Shinsky, Tanush Rai
+A research project exploring how basic data cleaning, independent result checks, and one-step repair affect the reliability of tabular calculations.
 
-Our current experiment studies how simple cleaning and independent result checking affect tabular calculations. The parent paper is [DSBench](https://arxiv.org/abs/2409.07703), but the new experiments use **synthetic data and a rule-based analyst**, not the original DSBench agent tasks. The original DSBench saved-result verification from our earlier assignment is still available below.
+**Team:** Tanush Rai, Jackson Shinsky, Miftaj Chowdhury  
+**Course:** DS 340W, Penn State University
 
-## Final evaluation (Week 13)
+## Overview
 
-The project now includes all 20 deterministic tasks, each evaluated with eight variants (160 experiment runs), along with complete source data and task-level predictions. There are five development tasks and 15 test tasks.
+Data-analysis code can run without errors and still produce the wrong answer. Inconsistent category labels, formatted numeric fields, and incorrect filtering can all affect results. We tested a modular workflow that separates data preparation, analysis, verification, and repair to see which steps help under controlled conditions.
 
-| Condition | Development correct | Test correct | All correct |
+The work was motivated by [DSBench](https://arxiv.org/abs/2409.07703), a benchmark of data science agents. **Our experiments are not DSBench agent evaluations:** they use a deterministic Python analyst and synthetic tabular data with intentionally introduced formatting issues. The original DSBench saved-result evaluation is retained separately for reference.
+
+## Approach
+
+The pipeline has four main components:
+
+1. **Cleaning:** Optionally trim surrounding whitespace from category labels and remove currency symbols and thousands separators from numeric values.
+2. **Analysis:** Filter rows by region and calculate totals, means, or counts.
+3. **Independent checking:** Recalculate using separate parsing and `Decimal` arithmetic. Disagreements are flagged rather than silently accepted.
+4. **Repair:** If enabled, clean the input and retry once. Accept the repaired answer only when it agrees with the independent check.
+
+We evaluated eight combinations: baseline, whitespace cleaning, numeric cleaning, both cleaning rules, checking only, cleaning plus checking, checking with repair, and all three steps.
+
+## Dataset and evaluation
+
+The generated dataset includes **20 tasks**, each with 12 rows (240 source rows total). Five tasks are marked as development data and 15 as the test subset. Tasks cover region-level totals, averages, and counts. Each of the eight configurations was evaluated on every task, producing **160 task–configuration runs**.
+
+### Results
+
+The table shows accepted correct answers. The evaluation also tracks unflagged incorrect answers, flagged results, and cleaning edits.
+
+| Configuration | Development (5) | Test (15) | Overall (20) |
 | --- | ---: | ---: | ---: |
-| Baseline | 0/5 | 1/15 | 1/20 |
-| Trim category spaces | 2/5 | 7/15 | 9/20 |
-| Clean number formatting | 0/5 | 3/15 | 3/20 |
-| Both cleaning methods | 5/5 | 15/15 | 20/20 |
-| Checking only | 0/5 | 1/15 | 1/20 |
-| Cleaning + checking | 5/5 | 15/15 | 20/20 |
-| Checking + repair | 5/5 | 15/15 | 20/20 |
-| Cleaning + checking + repair | 5/5 | 15/15 | 20/20 |
+| Baseline | 0 | 1 | 1 |
+| Whitespace cleaning | 2 | 7 | 9 |
+| Numeric cleaning | 0 | 3 | 3 |
+| Both cleaning rules | 5 | 15 | 20 |
+| Independent checking only | 0 | 1 | 1 |
+| Cleaning + checking | 5 | 15 | 20 |
+| Checking + repair | 5 | 15 | 20 |
+| Cleaning + checking + repair | 5 | 15 | 20 |
 
-Checking without repair flagged 19/20 answers; it prevented incorrect unflagged output in this toy setting but did not increase accepted correct answers. The improvement from cleaning is limited to formatting problems deliberately introduced in the synthetic dataset. None of these numbers should be presented as a gain over the published DSBench agent accuracy.
+The baseline returned a correct accepted answer on **1/20 tasks (5%)**, compared with **20/20 (100%)** using both cleaning rules. Independent checking alone did not fix answers, but it flagged 19 of the 20 outputs, preventing incorrect answers from going unflagged in this particular test.
 
-## Running the code
+These outcomes reflect the dataset's deliberately introduced formatting issues, which the cleaning and checking functions were designed to handle. They should **not** be interpreted as an improvement to DSBench's published accuracy or as evidence of better LLM reasoning.
 
-From the repository's main folder:
+For complete metrics, see [full_evaluation.csv](results/full_evaluation.csv) and [all per-task predictions](results/full_task_predictions.csv).
 
-```powershell
+## Getting started
+
+**Requirements:** Python 3.11 or newer. The synthetic-data experiment uses Python's standard library only.
+
+Clone the repository and run the evaluation from its root:
+
+```bash
+git clone https://github.com/Tanush-Rai/psu-ds340w-team3.git
+cd psu-ds340w-team3
 python experiments/run_pilot.py
 python experiments/final_evaluation.py
+```
+
+Run the unit tests:
+
+```bash
 cd experiments
 python -m unittest discover -v
 ```
 
-The scripts use only Python's standard library. GitHub Actions runs the scripts and tests on every relevant update.
+The scripts write results to `results/`. The test suite checks the task split, consistency between the cleaned analysis and independent calculation, checker independence from the reference answer, and the repair behavior. GitHub Actions also runs the checks on relevant repository updates.
 
-## Dataset, scripts, and results
+## Repository structure
 
-- [Complete dataset: 240 raw rows across 20 tasks](results/synthetic_rows_240.csv)
-- [All 160 per-task predictions and flags](results/full_task_predictions.csv)
-- [Full 20-task and development/test comparison table](results/full_evaluation.csv)
-- [Complete evaluation script](experiments/final_evaluation.py)
-- [Pilot methods and tests](experiments/README.md)
-- [Original DSBench saved-result verification](team3_work/README.md)
+| Path | Contents |
+| --- | --- |
+| [`experiments/run_pilot.py`](experiments/run_pilot.py) | Task generator, cleaning rules, analyst, checker, repair logic, and pilot evaluation |
+| [`experiments/final_evaluation.py`](experiments/final_evaluation.py) | Full evaluation and dataset/results exports |
+| [`experiments/test_pilot.py`](experiments/test_pilot.py) | Unit tests |
+| [`results/synthetic_rows_240.csv`](results/synthetic_rows_240.csv) | Generated dataset, task metadata, and reference answers |
+| [`results/full_evaluation.csv`](results/full_evaluation.csv) | Development, test, and overall comparison |
+| [`results/full_task_predictions.csv`](results/full_task_predictions.csv) | Predictions, flags, and correctness for all 160 runs |
+| [`team3_work/`](team3_work/) | Verification of the authors' saved DSBench modeling-result summary |
+| [`show_result.py`](show_result.py) | Original DSBench evaluation-summary script |
 
-**Dataset details:** Each row contains task ID, split, operation (total/mean/count), target region, source row number, raw region, raw sales string and expected task answer. The generator is deterministic and stored in `experiments/run_pilot.py`. The original DSBench dataset was not used for this new-technique evaluation.
+## Connection to DSBench
 
----
+The repository also includes an unchanged version of DSBench's `show_result.py` and the authors' saved data-modeling outputs. The verification script in [`team3_work/verify_official_demo.py`](team3_work/verify_official_demo.py) reproduces summary metrics from **those saved outputs**; it does not execute a new LLM experiment. Details are in [`team3_work/README.md`](team3_work/README.md).
 
-## Earlier assignment: original DSBench saved-result verification
+**Parent paper:** Jing et al., *DSBench: How Far Are Data Science Agents from Becoming Data Science Experts?*, ICLR 2025. [Paper](https://arxiv.org/abs/2409.07703) · [Original repository](https://github.com/LiqiangJing/DSBench)
 
-# DSBench Kaltura Demo
+## Limitations and next steps
 
-This folder is a small, repeatable demo of the official DSBench evaluation code. It uses the authors' unchanged `data_modeling/show_result.py` file and the saved experiment results included in the official repository. It does not require an API key or a large dataset download.
+- The current data is synthetic, with a limited set of known formatting problems.
+- The analyst follows fixed Python rules rather than generating and executing code with an LLM.
+- The independent checker handles the same error types introduced by the generator.
+- A further evaluation would need real DSBench data-analysis tasks, a fixed agent configuration, comparable metrics, and a separate analysis of false corrections, cost, and failure cases.
 
-Official source: https://github.com/LiqiangJing/DSBench
+The present work establishes a reproducible comparison of several data-cleaning and verification designs under controlled conditions, not a production-ready data-quality system.
 
-Paper: https://proceedings.iclr.cc/paper_files/paper/2025/hash/50e9ad960ae78b741a6b4fea533f2eaf-Abstract-Conference.html
+## Attribution
 
-## Files
-
-- `show_result.py`: unchanged DSBench evaluation-summary code
-- `data.json`: DSBench modeling-task metadata
-- `save_performance/`: extracted from the authors' `save_performance.zip`
-- `output_model/`: extracted from the authors' `output_model.zip`
-- `requirements.txt`: the one dependency needed for this demo
-- `LICENSE`: original DSBench MIT license
-
-## One-time setup on Windows
-
-Open this folder in VS Code. Then open a PowerShell terminal in VS Code and run:
-
-```powershell
-py -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-In VS Code, press `Ctrl+Shift+P`, choose `Python: Select Interpreter`, and select the Python interpreter inside `.venv`.
-
-Do this setup before starting the Kaltura recording.
-
-## Run during the Kaltura recording
-
-1. Start recording your full screen.
-2. Briefly show this README and the official source link.
-3. Open `show_result.py` so the code is visible.
-4. Click the triangle-shaped `Run Python File` button in the top-right corner of VS Code.
-5. Keep the terminal visible until all four result lines appear with no traceback or error.
-
-Expected output:
-
-```text
-Task completion rate is 0.16216216216216217
-All the cost is 2.7426375
-The total time consuming is 8325.69773888588
-The performance is 0.06518438585408579
-```
-
-If the VS Code Run button uses the wrong Python installation, run this command in the terminal instead:
-
-```powershell
-.venv\Scripts\python.exe show_result.py
-```
-
-## Short script to say in the recording
-
-"This is the public GitHub repository for DSBench, the parent paper our group selected. I downloaded the authors' code and the saved experiment results provided in the repository. This file is their evaluation-summary script, `show_result.py`. It reads the DSBench task information, ground-truth and baseline scores, and the saved GPT-3.5 results. I am running the code now. The terminal shows the task completion rate, total cost, total run time, and normalized performance, and the program finishes without errors. Our project will focus on improving reliability for the data-analysis side of DSBench, but this run confirms that the parent repository's evaluation code and provided results work on our system."
-
-## GitHub upload
-
-Upload this folder to the team's repository:
-
-https://github.com/Tanush-Rai/psu-ds340w-team3
-
-Do not upload the `.venv` folder. It is only a local Python environment.
-
-## Important note
-
-This demo summarizes the authors' saved data-modeling results because that is the part of the public repository that includes both runnable evaluation code and all required result files. The authors' full data-analysis notebooks require a separate dataset download and an API key. Your group's later project can still focus on the DSBench data-analysis tasks, as stated in the assignment document.
+The retained DSBench evaluation script and saved outputs originate from the [DSBench research repository](https://github.com/LiqiangJing/DSBench). The synthetic analysis pipeline and associated evaluation files are the Team 3 course-project extension.
