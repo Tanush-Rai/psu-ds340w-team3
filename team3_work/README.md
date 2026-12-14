@@ -1,41 +1,46 @@
-# Team 3: verification and follow-up experiments
+# DSBench saved-result verification
 
-Parent paper: [DSBench (Jing et al., ICLR 2025)](https://proceedings.iclr.cc/paper_files/paper/2025/hash/50e9ad960ae78b741a6b4fea533f2eaf-Abstract-Conference.html)
+This folder contains an independent check of the summary metrics produced by the original DSBench evaluation script using the **authors' saved data-modeling results**.
 
-Official code: https://github.com/LiqiangJing/DSBench
+It is separate from our [synthetic cleaning and verification experiment](../experiments/README.md).
 
-## What we can verify
+## Background
 
-Our repository already includes the authors' original `data_modeling/show_result.py` and their saved result files. From the repository root run:
+**Parent paper:** Jing et al., *DSBench: How Far Are Data Science Agents from Becoming Data Science Experts?*, ICLR 2025.  
+[Paper](https://arxiv.org/abs/2409.07703) · [Official implementation](https://github.com/LiqiangJing/DSBench)
 
-```powershell
+The repository retains the authors' `show_result.py`, task metadata, and saved outputs. Our `verify_official_demo.py` launches the original summary script and checks its four reported values against the documented results.
+
+## Run the verification
+
+From the repository root:
+
+```bash
 python -m pip install -r requirements.txt
 python team3_work/verify_official_demo.py
 ```
 
-This re-runs the original scoring summary on the saved data-modeling experiment and checks four values against our repository's README. It also writes `team3_work/verification_output.json`. GitHub Actions repeats the same check under **Actions -> Verify DSBench saved results**.
+A successful run prints the metrics, confirms that all four match, and writes `team3_work/verification_output.json`.
 
-The original data-modeling experiment yielded these saved-summary figures:
+## Saved-result metrics
 
 | Metric | Value |
 | --- | ---: |
 | Task completion rate | 0.16216216216216217 |
-| Total cost recorded | 2.7426375 |
-| Total time recorded (seconds) | 8325.69773888588 |
+| Recorded total cost | 2.7426375 |
+| Recorded total time (seconds) | 8325.69773888588 |
 | Normalized performance | 0.06518438585408579 |
 
-**Do not confuse this with running a new GPT agent or reproducing the entire DSBench analysis benchmark.** The repository contains saved outputs from the authors, and the check only recomputes the summary.
+The result-checking script is intended to make the calculation repeatable and to flag unexpected differences. It **does not** rerun the underlying models, train an agent, or reproduce the complete data-analysis benchmark.
 
-## Next research steps
+## Files
 
-Our topic is reliability of **data analysis** through cleaning and result checking. We will use the paper's data-analysis notebooks and the data-analysis benchmark for any eventual model comparison. Before adding new methods, our evaluation should keep the same tasks/model/scorer and record how many tasks were completed. Proposed separate modules: load/clean data, run model, verify results, and score answers. The small synthetic demonstration prepared for this course is separate from this original-paper demonstration.
+- [`verify_official_demo.py`](verify_official_demo.py) — executes and verifies the original evaluation summary.
+- [`../show_result.py`](../show_result.py) — the authors' saved-result summary code.
+- [`../data.json`](../data.json) — modeling-task metadata.
+- [`../save_performance/`](../save_performance/) and [`../output_model/`](../output_model/) — saved performance and model-output data.
+- [`../.github/workflows/verify-dsbench.yml`](../.github/workflows/verify-dsbench.yml) — automated verification workflow.
 
-## Recording outline
+## Scope
 
-1. Show the team repository and this page.
-2. Explain that `show_result.py` is the author's original data-modeling evaluation summary and the saved outputs came with the authors' repository.
-3. Run `python team3_work/verify_official_demo.py`; point out the four metrics and the PASS line.
-4. If the GitHub Actions check has completed successfully, show it too.
-5. Be clear: this verifies the provided result-summary code, **not** a fresh agent run. Discuss how a future cleaning/checking extension would need real data-analysis benchmark tasks.
-
-The recording must show a real terminal run. Do not present output that the group did not obtain or claim that specific teammates wrote code they did not write.
+This repository has two distinct evaluation tracks: recomputing the original DSBench **saved data-modeling summary**, and testing our own cleaning/checking techniques on **synthetic data**. Results from one track are not directly comparable to the other. Future work could connect the modular cleaning pipeline to actual DSBench data-analysis tasks and evaluate it using the original benchmark's scoring procedure.
