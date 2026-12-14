@@ -1,4 +1,14 @@
+# Local Python environment and cache
 .venv/
 __pycache__/
+.pytest_cache/
+*.py[cod]
+
+# Local editor/OS files
+.vscode/
 .DS_Store
 __MACOSX/
+
+# Regenerated local verification reports (canonical CSV outputs remain tracked)
+results/pilot_results.json
+team3_work/verification_output.json
