@@ -41,6 +41,10 @@ The result-checking script is intended to make the calculation repeatable and to
 - [`../save_performance/`](../save_performance/) and [`../output_model/`](../output_model/) — saved performance and model-output data.
 - [`../.github/workflows/verify-dsbench.yml`](../.github/workflows/verify-dsbench.yml) — automated verification workflow.
 
+## Input safety
+
+The retained upstream `show_result.py` uses Python `eval()` while reading its saved-result files. Only run this verification with the trusted data bundled from the original DSBench repository; do not point it at unknown or externally supplied files. The upstream source is preserved rather than modified as part of the evaluation reproduction.
+
 ## Scope
 
 This repository has two distinct evaluation tracks: recomputing the original DSBench **saved data-modeling summary**, and testing our own cleaning/checking techniques on **synthetic data**. Results from one track are not directly comparable to the other. Future work could connect the modular cleaning pipeline to actual DSBench data-analysis tasks and evaluate it using the original benchmark's scoring procedure.
